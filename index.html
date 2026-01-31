@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+    <title>金庫密碼破解者 - Vault Breaker</title>
+    <link rel="icon" type="image/png" href="img/logo.png">
+    <!-- External Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <div id="feedback-vignette"></div>
+
+    <div id="loading-overlay">
+        <div class="flex flex-col items-center">
+            <i data-lucide="shield-check" class="w-10 h-10 text-[var(--v-accent)] mb-4 animate-pulse"></i>
+            <h2 class="orbitron text-sm font-bold tracking-widest text-[var(--v-accent)]">SECURITY AUTHENTICATION</h2>
+            <div class="loader-bar-container">
+                <div class="loader-bar-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="rules-overlay">
+        <div
+            class="max-w-xs w-full bg-black/40 border-2 border-[var(--v-border)] rounded-3xl p-6 text-center shadow-2xl relative overflow-hidden">
+            <div
+                class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[var(--v-accent)] to-transparent opacity-50">
+            </div>
+
+            <i data-lucide="info" class="w-10 h-10 text-[var(--v-accent)] mx-auto mb-4"></i>
+            <h2 class="orbitron text-lg font-bold text-white mb-6 tracking-widest uppercase">任務簡報</h2>
+
+            <div class="space-y-4 text-left text-xs text-gray-300 leading-relaxed mb-8">
+                <div class="flex gap-3">
+                    <span class="text-[var(--v-accent)] font-bold orbitron">01.</span>
+                    <p>目標密碼為 <span class="text-white font-bold">4 位不重複數字</span>。</p>
+                </div>
+                <div class="flex gap-3">
+                    <span class="text-[var(--v-accent)] font-bold orbitron">02.</span>
+                    <p><span class="text-green-400 font-bold">A</span> 代表數字正確且位置正確。</p>
+                </div>
+                <div class="flex gap-3">
+                    <span class="text-[var(--v-accent)] font-bold orbitron">03.</span>
+                    <p><span class="text-yellow-400 font-bold">B</span> 代表數字正確但位置錯誤。</p>
+                </div>
+                <div class="flex gap-3">
+                    <span class="text-[var(--v-accent)] font-bold orbitron">04.</span>
+                    <p>你只有 <span class="text-white font-bold">10 次</span> 機會，失敗後系統將自動封鎖。</p>
+                </div>
+            </div>
+
+            <button onclick="startMission()"
+                class="w-full bg-[var(--v-accent)] hover:opacity-80 text-black font-bold py-3 rounded-xl uppercase orbitron text-xs transition-all transform active:scale-95">
+                開始任務
+            </button>
+        </div>
+    </div>
+
+    <div id="game-container" class="vault-container entrance-hidden">
+        <div class="flex justify-between items-center mb-3 flex-shrink-0 relative">
+            <div class="flex items-center gap-2 flex-1">
+                <button id="theme-trigger" onclick="toggleThemeMenu(event)"
+                    class="p-2 bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors">
+                    <i data-lucide="palette" class="w-4 h-4"></i>
+                </button>
+                <button id="mute-trigger" onclick="toggleMute()"
+                    class="p-2 bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors ml-1">
+                    <i id="mute-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+                <h1 class="orbitron text-[10px] sm:text-sm font-bold text-gray-400 whitespace-nowrap ml-1">金庫密碼</h1>
+            </div>
+
+            <div class="flex-1 flex justify-center">
+                <div class="top-attempt-container">
+                    <span class="text-[8px] text-gray-600 uppercase font-bold tracking-tighter">REM:</span>
+                    <span id="top-attempt-value" class="orbitron">10</span>
+                </div>
+            </div>
+
+            <div class="flex-1 flex justify-end">
+                <div id="status-light" class="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_8px_red]"></div>
+            </div>
+
+            <div id="theme-menu" class="theme-menu">
+                <div class="theme-option active" onclick="setTheme('', 0)">經典金屬</div>
+                <div class="theme-option" onclick="setTheme('theme-cyber', 1)">賽博龐克</div>
+                <div class="theme-option" onclick="setTheme('theme-matrix', 2)">矩陣黑客</div>
+                <div class="theme-option" onclick="setTheme('theme-teal', 3)">翡翠青綠</div>
+                <div class="theme-option" onclick="setTheme('theme-sun', 4)">烈陽之炎</div>
+            </div>
+        </div>
+
+        <div class="screen" id="main-display">
+            <div id="screen-warning" class="orbitron">LOW ATTEMPTS</div>
+            <div class="digit-slot-container">
+                <div class="digit-slot" id="slot-0">-</div>
+                <div class="digit-slot" id="slot-1">-</div>
+                <div class="digit-slot" id="slot-2">-</div>
+                <div class="digit-slot" id="slot-3">-</div>
+            </div>
+            <p id="hint-text" class="text-[9px] text-gray-500 uppercase tracking-widest mt-1">請輸入 4 位不重複數字</p>
+        </div>
+
+        <div class="tab-bar">
+            <button id="tab-game" onclick="switchView('game')" class="tab-btn active">
+                <i data-lucide="keypad" class="w-4 h-4"></i> 控制台
+            </button>
+            <button id="tab-history" onclick="switchView('history')" class="tab-btn">
+                <i data-lucide="history" class="w-4 h-4"></i> 紀錄
+            </button>
+        </div>
+
+        <div class="view-content">
+            <div id="view-game" class="view-page active">
+                <div class="keypad-grid" id="keypad">
+                    <button class="keypad-btn" onclick="pressKey(1)">1</button>
+                    <button class="keypad-btn" onclick="pressKey(2)">2</button>
+                    <button class="keypad-btn" onclick="pressKey(3)">3</button>
+                    <button class="keypad-btn" onclick="pressKey(4)">4</button>
+                    <button class="keypad-btn" onclick="pressKey(5)">5</button>
+                    <button class="keypad-btn" onclick="pressKey(6)">6</button>
+                    <button class="keypad-btn" onclick="pressKey(7)">7</button>
+                    <button class="keypad-btn" onclick="pressKey(8)">8</button>
+                    <button class="keypad-btn" onclick="pressKey(9)">9</button>
+                    <button class="keypad-btn text-red-500" onclick="backspace()">
+                        <i data-lucide="delete" class="w-6 h-6"></i>
+                    </button>
+                    <button class="keypad-btn" onclick="pressKey(0)">0</button>
+                    <button class="keypad-btn text-green-500" onclick="checkCode()">
+                        <i data-lucide="unlock" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="view-history" class="view-page">
+                <div id="history-list" class="history-panel pr-1">
+                    <div class="text-center text-gray-600 text-xs py-10 italic">SYSTEM READY... NO LOGS FOUND.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="result-modal"
+        class="hidden fixed inset-0 z-[2000] flex items-center justify-center p-6 bg-black/95 backdrop-blur-xl">
+        <div class="bg-gray-900 border-2 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl" id="modal-content">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" id="modal-icon-bg">
+                <i id="modal-icon" class="text-black w-8 h-8"></i>
+            </div>
+            <h2 class="orbitron text-xl font-bold mb-2" id="modal-title">標題</h2>
+            <p class="text-gray-300 mb-6 text-sm" id="modal-message">內容文字</p>
+            <button onclick="resetGame()" class="w-full text-black font-bold py-3 rounded-xl uppercase orbitron text-xs"
+                id="modal-btn">再次挑戰</button>
+        </div>
+    </div>
+
+    <!-- Game Scripts -->
+    <script src="js/sound-engine.js"></script>
+    <script src="js/game.js"></script>
+</body>
+
+</html>
